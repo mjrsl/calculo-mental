@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="es">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Defensa Matemática - 3º Ciclo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+      body {
+        box-sizing: border-box;
+        touch-action: manipulation;
+      }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+      .app-wrapper {
+        width: 100%;
+        height: 100%;
+      }
+      .fade-in {
+        animation: fadeIn 0.3s ease-in;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .pulse-animation {
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+      }
+      
+      @media (max-width: 768px) {
+        #gameCanvas {
+          max-width: 95vw;
+          height: auto;
+        }
+      }
+      
+      input[type="number"], input[type="text"] {
+        font-size: 16px; 
+      }
+
+      .blur-overlay {
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+      }
+      
+      .difficulty-selected {
+        ring-width: 4px;
+        ring-color: white;
+        transform: scale(1.05);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      }
+    </style>
+ </head>
+ <body class="app-wrapper bg-[#1a1a2e] text-white flex flex-col items-center justify-center overflow-hidden">
+  
+  <div id="welcomeScreen" class="w-full h-full flex flex-col items-center justify-center px-4 md:px-8 fade-in overflow-y-auto">
+   <div class="max-w-2xl w-full bg-[#16213e] rounded-2xl shadow-2xl p-4 md:p-8 border-4 border-[#0f3460] my-4">
+    <h1 id="mainTitle" class="text-2xl md:text-4xl font-bold text-[#e94560] text-center mb-4 md:mb-6 flex items-center justify-center gap-2 md:gap-3"><span class="text-3xl md:text-5xl">🚀</span> <span>Defensa Matemática</span></h1>
+    
+    <div class="bg-[#1a1a2e] rounded-lg p-4 md:p-6 mb-4 md:mb-6">
+     <h2 id="instructionsTitle" class="text-lg md:text-xl font-semibold text-[#fbbf24] mb-3">📖 Cómo jugar</h2>
+     <ul class="space-y-2 text-sm md:text-base text-gray-200">
+      <li class="flex items-start gap-2"><span class="text-[#e94560] font-bold">1.</span> <span>Los meteoritos caen con problemas matemáticos</span></li>
+      <li class="flex items-start gap-2"><span class="text-[#e94560] font-bold">2.</span> <span>Escribe el resultado y pulsa ✓ o ENTER</span></li>
+      <li class="flex items-start gap-2"><span class="text-[#e94560] font-bold">3.</span> <span>Si un meteorito llega al suelo, pierdes una vida</span></li>
+     </ul>
+    </div>
+    
+    <div class="mb-4 md:mb-6">
+     <h3 class="text-base md:text-lg font-semibold text-[#fbbf24] mb-3">👤 Tu nombre</h3>
+     <input type="text" id="playerName" placeholder="Escribe tu nombre..." maxlength="20" class="w-full px-4 py-3 text-base md:text-lg text-gray-900 rounded-lg outline-none focus:ring-2 focus:ring-[#e94560]" autocomplete="off">
+     <p id="nameWarning" class="text-xs md:text-sm text-red-400 mt-2 hidden">⚠️ Por favor, escribe tu nombre</p>
+    </div>
+    
+    <div class="mb-4 md:mb-6">
+     <h3 class="text-base md:text-lg font-semibold text-[#fbbf24] mb-3">🎯 Selecciona la dificultad</h3>
+     <div class="grid grid-cols-3 gap-2 md:gap-3">
+        <button class="difficulty-btn px-2 md:px-4 py-2 md:py-3 rounded-lg bg-[#4ade80] hover:bg-[#22c55e] text-white text-sm md:text-base font-semibold transition-all focus:outline-none" data-level="facil"> 😊 Fácil </button> 
+        <button class="difficulty-btn px-2 md:px-4 py-2 md:py-3 rounded-lg bg-[#fbbf24] hover:bg-[#f59e0b] text-gray-900 text-sm md:text-base font-semibold transition-all focus:outline-none difficulty-selected ring-4 ring-offset-2 ring-offset-[#16213e] ring-[#fbbf24]" data-level="medio"> 🤔 Medio </button> 
+        <button class="difficulty-btn px-2 md:px-4 py-2 md:py-3 rounded-lg bg-[#e94560] hover:bg-[#c5304b] text-white text-sm md:text-base font-semibold transition-all focus:outline-none" data-level="dificil"> 🔥 Difícil </button>
+     </div>
+    </div>
+    
+    <div class="mb-4 md:mb-6">
+     <h3 class="text-base md:text-lg font-semibold text-[#fbbf24] mb-3">📚 Elige las operaciones</h3>
+     <div class="grid grid-cols-2 gap-2 md:gap-3">
+        <label class="flex items-center gap-2 md:gap-3 bg-[#1a1a2e] rounded-lg p-2 md:p-3 cursor-pointer hover:bg-[#252541] transition-all"> <input type="checkbox" class="category-checkbox w-4 h-4 md:w-5 md:h-5 text-[#e94560] rounded focus:ring-2 focus:ring-[#e94560]" data-category="suma" checked> <span class="font-medium text-sm md:text-base">➕ Sumas</span> </label> 
+        <label class="flex items-center gap-2 md:gap-3 bg-[#1a1a2e] rounded-lg p-2 md:p-3 cursor-pointer hover:bg-[#252541] transition-all"> <input type="checkbox" class="category-checkbox w-4 h-4 md:w-5 md:h-5 text-[#e94560] rounded focus:ring-2 focus:ring-[#e94560]" data-category="resta" checked> <span class="font-medium text-sm md:text-base">➖ Restas</span> </label> 
+        <label class="flex items-center gap-2 md:gap-3 bg-[#1a1a2e] rounded-lg p-2 md:p-3 cursor-pointer hover:bg-[#252541] transition-all"> <input type="checkbox" class="category-checkbox w-4 h-4 md:w-5 md:h-5 text-[#e94560] rounded focus:ring-2 focus:ring-[#e94560]" data-category="multiplicacion" checked> <span class="font-medium text-sm md:text-base">✖️ Multiplicaciones</span> </label> 
+        <label class="flex items-center gap-2 md:gap-3 bg-[#1a1a2e] rounded-lg p-2 md:p-3 cursor-pointer hover:bg-[#252541] transition-all"> <input type="checkbox" class="category-checkbox w-4 h-4 md:w-5 md:h-5 text-[#e94560] rounded focus:ring-2 focus:ring-[#e94560]" data-category="division"> <span class="font-medium text-sm md:text-base">➗ Divisiones</span> </label>
+     </div>
+     <p id="categoryWarning" class="text-xs md:text-sm text-red-400 mt-2 hidden">⚠️ Selecciona al menos una operación</p>
+    </div>
+    
+    <div class="flex gap-3">
+        <button id="startGameBtn" class="flex-1 py-3 md:py-4 rounded-lg bg-[#e94560] hover:bg-[#c5304b] text-white text-lg md:text-xl font-bold transition-all pulse-animation focus:outline-none focus:ring-2 focus:ring-[#e94560] focus:ring-offset-2 focus:ring-offset-[#16213e]"> 🎮 ¡JUGAR! </button> 
+        <button id="rankingBtn" class="px-4 md:px-6 py-3 md:py-4 rounded-lg bg-[#fbbf24] hover:bg-[#f59e0b] text-gray-900 text-lg md:text-xl font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[#fbbf24] focus:ring-offset-2 focus:ring-offset-[#16213e]"> 🏆 </button>
+    </div>
+   </div>
+  </div>
+
+  <div id="rankingScreen" class="w-full h-full flex flex-col items-center justify-center px-4 md:px-8 hidden overflow-y-auto z-50 bg-[#1a1a2e]">
+   <div class="max-w-2xl w-full bg-[#16213e] rounded-2xl shadow-2xl p-4 md:p-8 border-4 border-[#0f3460] my-4">
+    <h1 class="text-2xl md:text-4xl font-bold text-[#fbbf24] text-center mb-4 md:mb-6 flex items-center justify-center gap-2 md:gap-3"><span class="text-3xl md:text-5xl">🏆</span> <span>Ranking Local</span></h1>
+    <div id="weekInfo" class="text-center text-sm md:text-base text-gray-300 mb-4">
+     Historial en este dispositivo
+    </div>
+    <div class="bg-[#1a1a2e] rounded-lg p-4 md:p-6 mb-4">
+     <h2 class="text-lg md:text-xl font-semibold text-[#fbbf24] mb-4 text-center">🌟 Tus Mejores Puntuaciones</h2>
+     <div id="top3Container" class="space-y-3">
+      <div class="text-center text-gray-400 py-4">No hay puntuaciones aún</div>
+     </div>
+    </div>
+    <div class="bg-[#1a1a2e] rounded-lg p-4 md:p-6 mb-4">
+     <h2 class="text-base md:text-lg font-semibold text-[#fbbf24] mb-3">📊 Historial Reciente</h2>
+     <div id="allScoresContainer" class="space-y-2 max-h-64 overflow-y-auto">
+      <div class="text-center text-gray-400 py-4">No hay puntuaciones aún</div>
+     </div>
+    </div>
+    <div class="flex flex-col gap-2">
+        <button id="backToMenuBtn" class="w-full py-3 md:py-4 rounded-lg bg-[#e94560] hover:bg-[#c5304b] text-white text-lg md:text-xl font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[#e94560] focus:ring-offset-2 focus:ring-offset-[#16213e]"> ⬅️ Volver al Menú </button>
+        <button id="clearDataBtn" class="text-xs text-gray-500 hover:text-red-400 mt-2 underline">Borrar historial</button>
+    </div>
+   </div>
+  </div>
+
+  <div id="gameScreen" class="w-full h-full flex-col items-center justify-center hidden">
+   <header class="w-full flex flex-col items-center mt-2 md:mt-4 px-2 pointer-events-none">
+    <h1 class="text-lg md:text-2xl font-bold text-[#e94560] flex items-center gap-2"><span>🚀</span> <span>Defensa Matemática</span></h1>
+    <p class="mt-1 md:mt-2 text-sm md:text-lg"><span id="playerNameDisplay" class="font-semibold text-[#4ade80]"></span> <span class="mx-1 md:mx-2">|</span> Puntuación: <span id="score" class="font-semibold text-[#f9fafb]">0</span> <span class="mx-1 md:mx-2">|</span> Vidas: <span id="lives" class="font-semibold text-[#fbbf24]">5</span> <span class="mx-1 md:mx-2">|</span> Nivel: <span id="difficultyLabel" class="font-semibold text-[#4ade80]">Fácil</span></p>
+   </header>
+   
+   <main class="flex flex-col items-center justify-center flex-1 w-full relative">
+    <canvas id="gameCanvas" width="800" height="450" class="bg-[#16213e] border-2 md:border-4 border-[#0f3460] rounded-lg shadow-2xl touch-none" aria-label="Juego de defensa matemática"></canvas>
+    
+    <div id="pauseOverlay" class="hidden absolute inset-0 blur-overlay bg-black bg-opacity-70 flex items-center justify-center z-20">
+     <div class="text-center">
+      <div class="text-6xl mb-4">⏸️</div>
+      <div class="text-3xl font-bold text-white mb-4">PAUSA</div>
+      <div class="text-lg text-gray-300 mb-6">El juego está pausado</div>
+      <button id="resumeButton" type="button" class="px-8 py-4 rounded-lg bg-[#4ade80] hover:bg-[#22c55e] text-white text-xl font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[#4ade80] pointer-events-auto"> ▶️ Reanudar </button>
+     </div>
+    </div>
+    
+    <div id="input-area" class="mt-2 md:mt-4 flex flex-wrap items-center justify-center gap-2 md:gap-3 z-10 w-full max-w-2xl px-2">
+        <label for="answerInput" class="sr-only">Respuesta</label> 
+        <input type="number" id="answerInput" placeholder="Resultado..." class="px-3 md:px-4 py-2 text-base md:text-lg text-gray-900 rounded-md outline-none focus:ring-2 focus:ring-[#e94560] flex-1 min-w-[100px] max-w-[200px]" autocomplete="off" inputmode="numeric"> 
+        <button id="confirmButton" type="button" class="px-4 md:px-5 py-2 rounded-md bg-[#4ade80] text-white text-xl md:text-2xl font-bold hover:bg-[#22c55e] transition-all"> ✓ </button> 
+        <button id="backButton" type="button" class="px-3 md:px-4 py-2 rounded-md bg-[#0f3460] text-white text-sm md:text-base font-semibold hover:bg-[#16213e]"> ⬅️ </button> 
+        <button id="pauseButton" type="button" class="px-3 md:px-4 py-2 rounded-md bg-[#fbbf24] text-gray-900 text-sm md:text-base font-semibold hover:bg-[#f59e0b]"> ⏸️ </button> 
+        <button id="restartButton" type="button" class="hidden px-3 md:px-4 py-2 rounded-md bg-[#e94560] text-white text-sm md:text-base font-semibold hover:bg-[#c5304b]"> 🔄 Reiniciar </button>
+    </div>
+    <p id="statusMessage" class="mt-2 text-xs md:text-sm text-gray-200 min-h-[1.5rem] text-center px-2 font-bold"></p>
+   </main>
+   
+   <footer id="mainFooter" class="mb-2 md:mb-3 text-xs text-gray-400 text-center px-2">
+    3º Ciclo · Práctica de operaciones matemáticas
+   </footer>
+  </div>
+
+  <script>
+    // =================== CONFIGURACIÓN BÁSICA ===================
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const rankingScreen = document.getElementById('rankingScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const livesEl = document.getElementById('lives');
+    const difficultyLabelEl = document.getElementById('difficultyLabel');
+    const playerNameDisplayEl = document.getElementById('playerNameDisplay');
+    const input = document.getElementById('answerInput');
+    const confirmButton = document.getElementById('confirmButton');
+    const restartButton = document.getElementById('restartButton');
+    const pauseButton = document.getElementById('pauseButton');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const resumeButton = document.getElementById('resumeButton');
+    const backButton = document.getElementById('backButton');
+    const statusMessage = document.getElementById('statusMessage');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const rankingBtn = document.getElementById('rankingBtn');
+    const backToMenuBtn = document.getElementById('backToMenuBtn');
+    const categoryWarning = document.getElementById('categoryWarning');
+    const playerNameInput = document.getElementById('playerName');
+    const nameWarning = document.getElementById('nameWarning');
+    const clearDataBtn = document.getElementById('clearDataBtn');
+
+    let selectedDifficulty = 'medio';
+    let selectedCategories = ['suma', 'resta', 'multiplicacion'];
+    let currentPlayerName = '';
+    
+    let score = 0;
+    let lives = 5;
+    let meteors = [];
+    let gameRunning = false;
+    let gamePaused = false;
+    let spawnRate = 2000;
+    let lastSpawnTime = 0;
+    let difficultyMultiplier = 1;
+    let lastFrameTime = 0;
+    let baseSpeed = 1;
+    let baseSpawnRate = 2000;
+
+    let allScores = [];
+
+    // =================== GESTIÓN DE DATOS (LOCALSTORAGE) ===================
+    // Esta es la parte modificada para W3Schools Spaces
+
+    function initData() {
+        // Intentar cargar datos guardados en el navegador
+        const savedData = localStorage.getItem('mathDefense_scores');
+        if (savedData) {
+            try {
+                allScores = JSON.parse(savedData);
+            } catch (e) {
+                console.error("Error cargando datos", e);
+                allScores = [];
+            }
+        }
+        
+        // Cargar nombre anterior si existe
+        const savedName = localStorage.getItem('mathDefense_lastPlayer');
+        if (savedName) {
+            playerNameInput.value = savedName;
+        }
+    }
+
+    function saveScore(finalScore) {
+        const scoreEntry = {
+            score: finalScore,
+            difficulty: selectedDifficulty,
+            categories: selectedCategories.join(','),
+            timestamp: new Date().toISOString(),
+            player_name: currentPlayerName
+        };
+
+        allScores.push(scoreEntry);
+        
+        // Mantener solo las últimas 100 partidas para no llenar la memoria
+        if (allScores.length > 100) {
+            allScores.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            allScores = allScores.slice(0, 100);
+        }
+
+        // GUARDAR EN EL NAVEGADOR
+        localStorage.setItem('mathDefense_scores', JSON.stringify(allScores));
+        localStorage.setItem('mathDefense_lastPlayer', currentPlayerName);
+        
+        showInlineMessage('✅ Puntuación guardada', 'text-green-400');
+        updateRankingDisplay();
+    }
+
+    function clearLocalData() {
+        if(confirm('¿Seguro que quieres borrar todo el historial de puntuaciones?')) {
+            localStorage.removeItem('mathDefense_scores');
+            allScores = [];
+            updateRankingDisplay();
+            alert('Historial borrado');
+        }
+    }
+
+    function updateRankingDisplay() {
+        // Ordenar por puntuación (mayor a menor)
+        const sortedScores = [...allScores].sort((a, b) => b.score - a.score);
+        
+        // TOP 3
+        const top3Container = document.getElementById('top3Container');
+        if (sortedScores.length === 0) {
+            top3Container.innerHTML = '<div class="text-center text-gray-400 py-4">No hay puntuaciones aún</div>';
+        } else {
+            const medals = ['🥇', '🥈', '🥉'];
+            const colors = ['text-yellow-400', 'text-gray-300', 'text-orange-400'];
+            // Mostrar solo los primeros 3
+            top3Container.innerHTML = sortedScores.slice(0, 3).map((s, i) => {
+                const date = new Date(s.timestamp);
+                const diffLabel = s.difficulty === 'facil' ? '😊 Fácil' : 
+                                  s.difficulty === 'medio' ? '🤔 Medio' : '🔥 Difícil';
+                const playerName = s.player_name || 'Anónimo';
+                return `
+                    <div class="bg-[#16213e] rounded-lg p-4 border-2 border-[#0f3460] flex items-center gap-3">
+                        <div class="text-4xl">${medals[i]}</div>
+                        <div class="flex-1">
+                            <div class="text-xl font-bold text-[#4ade80] mb-1">👤 ${playerName}</div>
+                            <div class="text-2xl font-bold ${colors[i]}">${s.score} puntos</div>
+                            <div class="text-sm text-gray-400">${diffLabel} | ${date.toLocaleDateString('es-ES')}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // TODAS LAS PUNTUACIONES
+        const allScoresContainer = document.getElementById('allScoresContainer');
+        if (sortedScores.length === 0) {
+            allScoresContainer.innerHTML = '<div class="text-center text-gray-400 py-4">No hay puntuaciones aún</div>';
+        } else {
+            allScoresContainer.innerHTML = sortedScores.map((s, i) => {
+                const date = new Date(s.timestamp);
+                const diffLabel = s.difficulty === 'facil' ? '😊' : 
+                                  s.difficulty === 'medio' ? '🤔' : '🔥';
+                const playerName = s.player_name || 'Anónimo';
+                return `
+                    <div class="bg-[#16213e] rounded-lg p-3 border border-[#0f3460] flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="text-gray-400 font-mono text-sm">#${i + 1}</span>
+                            <span class="text-xl">${diffLabel}</span>
+                            <span class="font-bold text-[#4ade80]">${playerName}</span>
+                            <span class="font-bold text-[#fbbf24]">${s.score} pts</span>
+                        </div>
+                        <div class="text-xs text-gray-400">
+                            ${date.toLocaleDateString('es-ES')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    }
+
+    function showInlineMessage(message, colorClass) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-lg bg-[#16213e] border-2 border-[#0f3460] ${colorClass} font-semibold z-50 shadow-2xl fade-in`;
+        msgDiv.textContent = message;
+        document.body.appendChild(msgDiv);
+        setTimeout(() => msgDiv.remove(), 2500);
+    }
+
+    // =================== CONFIGURACIÓN DE DIFICULTADES ===================
+    const difficultySettings = {
+        facil: {
+            label: '😊 Fácil',
+            lives: 7,
+            baseSpeed: 0.4,
+            baseSpawnRate: 3000,
+            color: '#4ade80',
+            difficultyIncrement: 0.015
+        },
+        medio: {
+            label: '🤔 Medio',
+            lives: 5,
+            baseSpeed: 1,
+            baseSpawnRate: 2000,
+            color: '#fbbf24',
+            difficultyIncrement: 0.05
+        },
+        dificil: {
+            label: '🔥 Difícil',
+            lives: 3,
+            baseSpeed: 1.4,
+            baseSpawnRate: 1500,
+            color: '#e94560',
+            difficultyIncrement: 0.08
+        }
+    };
+
+    // =================== LÓGICA MATEMÁTICA ===================
+    function generarProblema() {
+        if (selectedCategories.length === 0) {
+            selectedCategories = ['suma'];
+        }
+        
+        const categoria = selectedCategories[Math.floor(Math.random() * selectedCategories.length)];
+        let a, b, texto, resultado;
+
+        switch(categoria) {
+            case 'suma':
+                if (selectedDifficulty === 'facil') {
+                    a = Math.floor(Math.random() * 50) + 5;
+                    b = Math.floor(Math.random() * 50) + 5;
+                } else if (selectedDifficulty === 'medio') {
+                    a = Math.floor(Math.random() * 80) + 10;
+                    b = Math.floor(Math.random() * 80) + 10;
+                } else {
+                    a = Math.floor(Math.random() * 150) + 50;
+                    b = Math.floor(Math.random() * 150) + 50;
+                }
+                texto = a + " + " + b;
+                resultado = a + b;
+                break;
+
+            case 'resta':
+                if (selectedDifficulty === 'facil') {
+                    a = Math.floor(Math.random() * 50) + 20;
+                    b = Math.floor(Math.random() * a);
+                } else if (selectedDifficulty === 'medio') {
+                    a = Math.floor(Math.random() * 100) + 20;
+                    b = Math.floor(Math.random() * a);
+                } else {
+                    a = Math.floor(Math.random() * 200) + 50;
+                    b = Math.floor(Math.random() * a);
+                }
+                texto = a + " - " + b;
+                resultado = a - b;
+                break;
+
+            case 'multiplicacion':
+                if (selectedDifficulty === 'facil') {
+                    a = Math.floor(Math.random() * 6) + 2;
+                    b = Math.floor(Math.random() * 10) + 1;
+                } else if (selectedDifficulty === 'medio') {
+                    a = Math.floor(Math.random() * 11) + 2;
+                    b = Math.floor(Math.random() * 10) + 1;
+                } else {
+                    a = Math.floor(Math.random() * 13) + 3;
+                    b = Math.floor(Math.random() * 12) + 1;
+                }
+                texto = a + " × " + b;
+                resultado = a * b;
+                break;
+
+            case 'division':
+                if (selectedDifficulty === 'facil') {
+                    b = Math.floor(Math.random() * 5) + 2;
+                    resultado = Math.floor(Math.random() * 10) + 1;
+                } else if (selectedDifficulty === 'medio') {
+                    b = Math.floor(Math.random() * 8) + 2;
+                    resultado = Math.floor(Math.random() * 12) + 1;
+                } else {
+                    b = Math.floor(Math.random() * 10) + 2;
+                    resultado = Math.floor(Math.random() * 15) + 1;
+                }
+                a = b * resultado;
+                texto = a + " ÷ " + b;
+                break;
+        }
+
+        return { texto, resultado };
+    }
+
+    // =================== CLASE METEORO ===================
+    class Meteor {
+        constructor() {
+            this.radius = 35;
+            this.x = Math.random() * (canvas.width - 100) + 50;
+            this.y = -50;
+            this.speed = (Math.random() * 0.5 + 0.5) * difficultyMultiplier * baseSpeed;
+            this.color = '#e94560';
+            
+            const problema = generarProblema();
+            this.text = problema.texto;
+            this.answer = problema.resultado;
+            this.destroyed = false;
+        }
+
+        update(deltaTime) {
+            if (!gamePaused) {
+                this.y += this.speed * (deltaTime / 16); 
+            }
+        }
+
+        draw() {
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+            ctx.shadowBlur = 15;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 5;
+
+            const gradient = ctx.createRadialGradient(
+                this.x - 10, this.y - 10, 10,
+                this.x, this.y, this.radius
+            );
+            gradient.addColorStop(0, '#ff7b89');
+            gradient.addColorStop(1, this.color);
+
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = '#0f3460';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 18px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(this.text, this.x, this.y);
+        }
+    }
+
+    // =================== GESTIÓN DE PANTALLAS ===================
+    function showWelcomeScreen() {
+        welcomeScreen.classList.remove('hidden');
+        welcomeScreen.classList.add('flex');
+        rankingScreen.classList.add('hidden');
+        gameScreen.classList.add('hidden');
+    }
+
+    function showRankingScreen() {
+        welcomeScreen.classList.add('hidden');
+        rankingScreen.classList.remove('hidden');
+        rankingScreen.classList.add('flex');
+        gameScreen.classList.add('hidden');
+        updateRankingDisplay();
+    }
+
+    function showGameScreen() {
+        welcomeScreen.classList.add('hidden');
+        rankingScreen.classList.add('hidden');
+        gameScreen.classList.remove('hidden');
+        gameScreen.classList.add('flex');
+    }
+
+    // =================== GESTIÓN DEL JUEGO ===================
+    function adjustCanvasSize() {
+        const container = canvas.parentElement;
+        const maxWidth = Math.min(800, container.clientWidth);
+        // Mantener ratio 16:9
+        const scale = maxWidth / 800;
+        canvas.style.width = maxWidth + 'px';
+        canvas.style.height = (450 * scale) + 'px';
+    }
+
+    window.addEventListener('resize', adjustCanvasSize);
+
+    function startGame() {
+        const settings = difficultySettings[selectedDifficulty];
+        
+        score = 0;
+        lives = settings.lives;
+        meteors = [];
+        baseSpeed = settings.baseSpeed;
+        baseSpawnRate = settings.baseSpawnRate;
+        spawnRate = baseSpawnRate;
+        difficultyMultiplier = 1;
+        lastSpawnTime = 0;
+        lastFrameTime = 0;
+        gameRunning = true;
+        gamePaused = false;
+        
+        scoreEl.textContent = score;
+        livesEl.textContent = lives;
+        difficultyLabelEl.textContent = settings.label;
+        difficultyLabelEl.style.color = settings.color;
+        playerNameDisplayEl.textContent = '👤 ' + currentPlayerName;
+        statusMessage.textContent = '';
+        restartButton.classList.add('hidden');
+        pauseButton.classList.remove('hidden');
+        pauseButton.textContent = '⏸️';
+        pauseOverlay.classList.add('hidden');
+        confirmButton.classList.remove('hidden');
+        confirmButton.disabled = false;
+        input.disabled = false;
+        input.value = '';
+        
+        showGameScreen();
+        adjustCanvasSize();
+        input.focus();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function togglePause() {
+        if (!gameRunning) return;
+        
+        gamePaused = !gamePaused;
+        if (gamePaused) {
+            pauseButton.textContent = '▶️';
+            pauseOverlay.classList.remove('hidden');
+            input.disabled = true;
+            confirmButton.disabled = true;
+        } else {
+            pauseButton.textContent = '⏸️';
+            pauseOverlay.classList.add('hidden');
+            input.disabled = false;
+            confirmButton.disabled = false;
+            input.focus();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+    }
+
+    function endGame() {
+        gameRunning = false;
+        input.disabled = true;
+        confirmButton.classList.add('hidden');
+        pauseButton.classList.add('hidden');
+        statusMessage.textContent = '💥 Juego terminado. Puntuación final: ' + score;
+        statusMessage.className = 'mt-2 text-lg font-bold text-red-400';
+        restartButton.classList.remove('hidden');
+        
+        saveScore(score);
+    }
+
+    function updateDifficulty() {
+        const settings = difficultySettings[selectedDifficulty];
+        const increment = settings.difficultyIncrement || 0.05;
+        
+        difficultyMultiplier = 1 + (score * increment);
+        
+        const spawnReduction = selectedDifficulty === 'facil' ? 15 : 
+                               selectedDifficulty === 'medio' ? 30 : 40;
+        spawnRate = Math.max(700, baseSpawnRate - score * spawnReduction);
+    }
+
+    function flashStatus(text, colorClass) {
+        statusMessage.textContent = text;
+        statusMessage.className = 'mt-2 text-xs md:text-sm font-bold ' + colorClass + ' fade-in';
+        setTimeout(() => {
+            if (statusMessage.textContent === text) {
+                statusMessage.textContent = '';
+            }
+        }, 1500);
+    }
+
+    // =================== BUCLE PRINCIPAL ===================
+    function gameLoop(timestamp) {
+        if (!gameRunning) return;
+
+        if (!lastFrameTime) {
+            lastFrameTime = timestamp;
+        }
+        const deltaTime = timestamp - lastFrameTime;
+        lastFrameTime = timestamp;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawBackground();
+
+        if (!gamePaused) {
+            if (timestamp - lastSpawnTime > spawnRate) {
+                meteors.push(new Meteor());
+                lastSpawnTime = timestamp;
+            }
+
+            meteors.forEach(m => m.update(deltaTime));
+
+            for (let i = meteors.length - 1; i >= 0; i--) {
+                if (meteors[i].y - meteors[i].radius > canvas.height) {
+                    meteors.splice(i, 1);
+                    lives--;
+                    livesEl.textContent = lives;
+                    flashStatus('💥 ¡Un meteorito impactó! -1 vida', 'text-red-400');
+                    if (lives <= 0) {
+                        endGame();
+                        return;
+                    }
+                }
+            }
+        }
+
+        meteors.forEach(m => m.draw());
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    // =================== FONDO ===================
+    function drawBackground() {
+        const starCount = 35;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        for (let i = 0; i < starCount; i++) {
+            const x = (i * 23) % canvas.width;
+            const y = (i * 59 + Math.floor(Date.now() / 40)) % canvas.height;
+            const r = (i % 3) + 1;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // =================== ENTRADA DEL USUARIO ===================
+    function comprobarRespuesta() {
+        if (!gameRunning || gamePaused) return;
+
+        const valor = input.value.trim();
+        if (valor === '') return;
+
+        const respuesta = Number(valor);
+        let eliminado = false;
+
+        for (let i = 0; i < meteors.length; i++) {
+            if (meteors[i].answer === respuesta) {
+                meteors.splice(i, 1);
+                score += 1;
+                scoreEl.textContent = score;
+                updateDifficulty();
+                flashStatus('✅ ¡Correcto! Meteorito destruido 💥', 'text-green-400');
+                eliminado = true;
+                break;
+            }
+        }
+
+        if (!eliminado) {
+            flashStatus('❌ Respuesta incorrecta', 'text-red-400');
+        }
+
+        input.value = '';
+        input.focus();
+    }
+
+    // =================== EVENT LISTENERS ===================
+    
+    // Botones de dificultad
+    document.querySelectorAll('.difficulty-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            // Quitar clase seleccionada de todos
+            document.querySelectorAll('.difficulty-btn').forEach(b => {
+                b.classList.remove('difficulty-selected', 'ring-4', 'ring-offset-2', 'ring-offset-[#16213e]');
+                if(b.dataset.level === 'facil') b.classList.remove('ring-[#4ade80]');
+                if(b.dataset.level === 'medio') b.classList.remove('ring-[#fbbf24]');
+                if(b.dataset.level === 'dificil') b.classList.remove('ring-[#e94560]');
+            });
+
+            // Añadir a este
+            const el = e.currentTarget;
+            selectedDifficulty = el.dataset.level;
+            el.classList.add('difficulty-selected', 'ring-4', 'ring-offset-2', 'ring-offset-[#16213e]');
+            
+            if(selectedDifficulty === 'facil') el.classList.add('ring-[#4ade80]');
+            if(selectedDifficulty === 'medio') el.classList.add('ring-[#fbbf24]');
+            if(selectedDifficulty === 'dificil') el.classList.add('ring-[#e94560]');
+        });
+    });
+
+    // Checkboxes de categorías
+    document.querySelectorAll('.category-checkbox').forEach(box => {
+        box.addEventListener('change', () => {
+             selectedCategories = Array.from(document.querySelectorAll('.category-checkbox:checked'))
+                                       .map(cb => cb.dataset.category);
+             
+             if(selectedCategories.length === 0) {
+                 categoryWarning.classList.remove('hidden');
+             } else {
+                 categoryWarning.classList.add('hidden');
+             }
+        });
+    });
+
+    // Botón JUGAR
+    startGameBtn.addEventListener('click', () => {
+        const name = playerNameInput.value.trim();
+        if(!name) {
+            nameWarning.classList.remove('hidden');
+            playerNameInput.focus();
+            return;
+        }
+        if(selectedCategories.length === 0) {
+            categoryWarning.classList.remove('hidden');
+            return;
+        }
+        
+        nameWarning.classList.add('hidden');
+        categoryWarning.classList.add('hidden');
+        currentPlayerName = name;
+        startGame();
+    });
+
+    // Input Enter
+    input.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter') {
+            comprobarRespuesta();
+        }
+    });
+
+    // Botones del juego
+    confirmButton.addEventListener('click', comprobarRespuesta);
+    pauseButton.addEventListener('click', togglePause);
+    resumeButton.addEventListener('click', togglePause);
+    restartButton.addEventListener('click', startGame);
+    
+    backButton.addEventListener('click', () => {
+        gameRunning = false;
+        showWelcomeScreen();
+    });
+
+    // Ranking
+    rankingBtn.addEventListener('click', showRankingScreen);
+    backToMenuBtn.addEventListener('click', showWelcomeScreen);
+    
+    clearDataBtn.addEventListener('click', clearLocalData);
+
+    // Inicializar
+    initData();
+    adjustCanvasSize();
+
+  </script>
+ </body>
+</html>
